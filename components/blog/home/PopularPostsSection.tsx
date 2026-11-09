@@ -73,7 +73,7 @@ export function PopularPostsSection({ posts }: Props) {
         </div>
 
         {/* 모바일용 전체 글 보기 */}
-        <Link href="/posts" className="mt-6 flex items-center justify-center gap-1 text-sm font-semibold text-neutral-600 md:hidden">
+        <Link href="/blog/posts" className="mt-6 flex items-center justify-center gap-1 text-sm font-semibold text-neutral-600 md:hidden">
           전체 글 보기 <IconArrowRight className="size-4" />
         </Link>
       </div>

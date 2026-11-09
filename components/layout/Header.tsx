@@ -19,7 +19,7 @@ import { NAV, UTIL_NAV, COMPANY } from "@/lib/site-config";
 import { LOGO } from "@/lib/images";
 import { openIdPwPopup } from "@/components/layout/IdPwFindPopup";
 import { logout } from "@/app/actions/auth";
-import { KakaoIcon, NaverBlogIcon } from "@/components/common/BrandIcons";
+import { KakaoIcon } from "@/components/common/BrandIcons";
 import MobileSliderMenu from "@/components/layout/MobileSliderMenu";
 
 /* 모바일 좌측 전화 버튼 아이콘 — 원본 m_top_tel.png 대체 SVG */
@@ -32,7 +32,7 @@ function PhoneIcon() {
 }
 
 /* --------------------------------------------------------------------------
-   헤더 우측 SNS 링크
+   헤더 우측 SNS 링크 (네이버 블로그 아이콘은 웹블로그(/blog) 메뉴로 대체되어 뺐다)
    원본 PNG(38×38)는 해상도가 낮아 확대 시 깨지므로 SVG 재현본을 쓴다.
    -------------------------------------------------------------------------- */
 const SNS_LINKS = [
@@ -40,11 +40,6 @@ const SNS_LINKS = [
     label: "카카오톡 채널",
     href: "https://pf.kakao.com/_VqFIX",
     Icon: KakaoIcon,
-  },
-  {
-    label: "네이버 블로그",
-    href: "https://blog.naver.com/helplus_kr",
-    Icon: NaverBlogIcon,
   },
 ];
 

@@ -136,16 +136,6 @@ export default function Footer() {
                   온라인파트너톡(KPSM)
                 </a>
               </InfoRow>
-              <InfoRow label="블로그">
-                <a
-                  href="https://blog.naver.com/helplus_kr"
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="hover:text-white"
-                >
-                  네이버 블로그
-                </a>
-              </InfoRow>
             </dl>
 
             {/* ============================================================
