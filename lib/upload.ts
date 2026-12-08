@@ -2,13 +2,17 @@
    이미지 업로드 헬퍼
    - 업로드 시 서버에서 자동 최적화: 가로 최대 1600px 리사이즈 + WebP 변환
      (폰 사진 4~5MB → 수백 KB 수준. 애니메이션 GIF 는 원본 유지)
-   - 배포(Vercel): BLOB_READ_WRITE_TOKEN 이 있으면 Vercel Blob 에 저장
+   - 배포(Vercel): Neon Object Storage 접속 정보가 있으면 버킷 'kpsc-media' 에 저장 (lib/objectStorage.ts)
+     — 고객 계정 이관 때 함께 넘어간다. 주소는 사이트 도메인 /files/<폴더>/<파일명>
+   - 예전 방식: BLOB_READ_WRITE_TOKEN 이 있으면 Vercel Blob 에 저장 (옮기는 동안의 대비)
    - 로컬 개발: 토큰이 없으면 public/uploads/ 에 저장해 바로 확인 가능
      (Vercel 서버리스는 파일이 유지되지 않으므로 배포에서는 Blob 필수)
    ========================================================================== */
 
 import "server-only";
 import { put } from "@vercel/blob";
+import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { FILE_CACHE_CONTROL, STORAGE_BUCKET, fileUrl, s3, storageEnabled } from "./objectStorage";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
 import crypto from "crypto";
@@ -51,6 +55,13 @@ export async function uploadImage(
     }
 
     const name = `${folder}/${Date.now()}-${crypto.randomBytes(4).toString("hex")}.${ext}`;
+
+    if (storageEnabled) {
+      await s3().send(
+        new PutObjectCommand({ Bucket: STORAGE_BUCKET, Key: name, Body: buf, ContentType: contentType, CacheControl: FILE_CACHE_CONTROL })
+      );
+      return { ok: true, url: fileUrl(name) };
+    }
 
     if (process.env.BLOB_READ_WRITE_TOKEN) {
       const blob = await put(name, buf, { access: "public", contentType });

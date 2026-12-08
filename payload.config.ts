@@ -7,6 +7,8 @@ import { buildConfig } from "payload";
 import { sqliteAdapter } from "@payloadcms/db-sqlite";
 import { postgresAdapter } from "@payloadcms/db-postgres";
 import { vercelBlobStorage } from "@payloadcms/storage-vercel-blob";
+import { s3Storage } from "@payloadcms/storage-s3";
+import { STORAGE_BUCKET, fileUrl, s3ClientConfig, storageEnabled } from "./lib/objectStorage";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import { ko } from "@payloadcms/translations/languages/ko";
 import sharp from "sharp";
@@ -110,16 +112,34 @@ export default buildConfig({
         // SQLite 는 쓰기 잠금이 하나뿐이라, 요청 하나가 트랜잭션 안에서 실패하면 잠금이 풀리지 않고 서버 전체가 멈추는 일이 있었다.
         transactionOptions: false,
       }),
-  // 이미지 저장소: BLOB_READ_WRITE_TOKEN 이 있으면 Vercel Blob, 없으면 public/media (로컬 개발용)
-  plugins: process.env.BLOB_READ_WRITE_TOKEN
+  // 이미지 저장소 (lib/objectStorage.ts 참고)
+  //  1) Neon Object Storage 접속 정보가 있으면 버킷 'kpsc-media' 의 media/ 아래 — 고객 계정 이관 때 함께 넘어간다
+  //  2) 없고 BLOB_READ_WRITE_TOKEN 이 있으면 예전 Vercel Blob (옮기는 동안의 대비)
+  //  3) 둘 다 없으면 public/media (로컬 개발용)
+  // 1) 의 사진 주소는 사이트 도메인 /files/media/<파일명> — next.config rewrites 가 버킷으로 넘기고 Vercel CDN 이 캐시한다.
+  // 공개 사이트라 접근 제어가 필요 없으니 Payload 서버를 거치지 않게 한다(disablePayloadAccessControl).
+  plugins: storageEnabled
     ? [
-        vercelBlobStorage({
-          // 공개 사이트라 접근 제어가 필요 없으니 이미지 주소를 Blob CDN 주소로 바로 쓴다 (Payload 서버를 거치지 않음)
-          collections: { media: { disablePayloadAccessControl: true } },
-          token: process.env.BLOB_READ_WRITE_TOKEN,
+        s3Storage({
+          collections: {
+            media: {
+              prefix: "media",
+              disablePayloadAccessControl: true,
+              generateFileURL: ({ filename, prefix }) => fileUrl(`${prefix ? `${prefix}/` : ""}${filename}`),
+            },
+          },
+          bucket: STORAGE_BUCKET,
+          config: s3ClientConfig,
         }),
       ]
-    : [],
+    : process.env.BLOB_READ_WRITE_TOKEN
+      ? [
+          vercelBlobStorage({
+            collections: { media: { disablePayloadAccessControl: true } },
+            token: process.env.BLOB_READ_WRITE_TOKEN,
+          }),
+        ]
+      : [],
   sharp,
   // 운영 마이그레이션: Postgres 조언 잠금(advisory lock)으로 한 번에 한 프로세스만 실행. 이미 적용된 것은 Payload 가 건너뛴다.
   onInit: async (payload) => {
